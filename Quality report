@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Factory QC Dashboard</title>
+    <style>
+        :root { --primary: #25D366; --bg: #f0f2f5; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--bg); padding: 15px; color: #333; }
+        .dashboard { max-width: 450px; margin: auto; background: white; padding: 20px; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #128C7E; margin-bottom: 20px; }
+        .field-group { margin-bottom: 15px; }
+        label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 14px; }
+        input[type="text"] { width: 100%; padding: 12px; border: 2px solid #e1e4e8; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+        .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        button { padding: 12px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; color: white; transition: 0.2s; }
+        .btn-cam { background: #007bff; }
+        .btn-gal { background: #6c757d; }
+        .btn-share { background: var(--primary); width: 100%; padding: 16px; font-size: 18px; margin-top: 10px; }
+        .btn-reset { background: #dc3545; width: 100%; padding: 10px; font-size: 14px; margin-top: 10px; }
+        .photo-preview { display: flex; gap: 8px; margin: 15px 0; overflow-x: auto; padding-bottom: 5px; }
+        .thumb { width: 80px; height: 80px; object-fit: cover; border-radius: 8px; border: 2px solid #ddd; }
+    </style>
+</head>
+<body>
+
+<div class="dashboard">
+    <h2>QC Report</h2>
+    
+    <div class="field-group">
+        <label>Gadi Number</label>
+        <input type="text" id="gadi" placeholder="Enter Gadi No.">
+    </div>
+
+    <div class="btn-row">
+        <button class="btn-cam" onclick="document.getElementById('camInput').click()">📷 Camera</button>
+        <button class="btn-gal" onclick="document.getElementById('galInput').click()">🖼️ Gallery</button>
+    </div>
+    
+    <input type="file" id="camInput" accept="image/*" capture="environment" style="display:none">
+    <input type="file" id="galInput" accept="image/*" multiple style="display:none">
+    
+    <div class="photo-preview" id="previewArea"></div>
+
+    <div class="field-group">
+        <input type="text" id="moisture" placeholder="Moisture">
+        <input type="text" id="discolour" placeholder="Discolour">
+        <input type="text" id="kadtho" placeholder="Kadtho (Mati)">
+        <input type="text" id="count" placeholder="Count">
+        <input type="text" id="utaro1" placeholder="Utaro (1)">
+        <input type="text" id="utaro2" placeholder="Utaro (2)">
+        <input type="text" id="color" placeholder="Color">
+    </div>
+    
+    <button class="btn-share" onclick="shareReport()">Share Report</button>
+    <button class="btn-reset" onclick="resetForm()">Reset Form</button>
+</div>
+
+<script>
+    let selectedFiles = [];
+    
+    function addFiles(files) {
+        const fileList = Array.from(files);
+        selectedFiles = selectedFiles.concat(fileList);
+        fileList.forEach(file => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = document.createElement('img');
+                img.className = 'thumb';
+                img.src = e.target.result;
+                document.getElementById('previewArea').appendChild(img);
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    document.getElementById('camInput').onchange = (e) => addFiles(e.target.files);
+    document.getElementById('galInput').onchange = (e) => addFiles(e.target.files);
+
+    function resetForm() {
+        document.querySelectorAll('input').forEach(input => input.value = '');
+        document.getElementById('previewArea').innerHTML = '';
+        selectedFiles = [];
+    }
+
+    async function shareReport() {
+        if (selectedFiles.length === 0) { alert("Please add at least one photo!"); return; }
+
+        const gadi = document.getElementById('gadi').value;
+        let text = `*QC Report: Gadi ${gadi || 'N/A'}*`;
+        
+        const fields = [
+            { label: "Moisture", id: "moisture" },
+            { label: "Discolour", id: "discolour" },
+            { label: "Kadtho (Mati)", id: "kadtho" },
+            { label: "Count", id: "count" },
+            { label: "Utaro (1)", id: "utaro1" },
+            { label: "Utaro (2)", id: "utaro2" },
+            { label: "Color", id: "color" }
+        ];
+
+        fields.forEach(f => {
+            const val = document.getElementById(f.id).value.trim();
+            if (val) text += `\n${f.label}: ${val}`;
+        });
+
+        try {
+            await navigator.share({ files: selectedFiles, text: text, title: 'QC Report' });
+        } catch (err) { alert("Sharing failed. Ensure you are on HTTPS."); }
+    }
+</script>
+</body>
+</html>
